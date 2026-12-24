@@ -1,4 +1,3 @@
-
 name: Build APK
 on: [push, workflow_dispatch]
 jobs:
@@ -30,8 +29,10 @@ jobs:
           mkdir -p tools/bin
           ln -sf "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" tools/bin/sdkmanager
           chmod +x tools/bin/sdkmanager
+          mkdir -p "$HOME/.android"
+          touch "$HOME/.android/repositories.cfg"
           yes | tools/bin/sdkmanager --sdk_root="$SDK_DIR" --licenses || true
-          yes | tools/bin/sdkmanager --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-33" "build-tools;37.0.0" || true
+          yes | tools/bin/sdkmanager --sdk_root="$SDK_DIR" "platform-tools" || true
 
       - name: Build
         run: buildozer -v android debug
