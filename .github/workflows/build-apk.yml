@@ -5,31 +5,43 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
+
       - name: Install deps
         run: |
           sudo apt update
           sudo apt install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
           pip install buildozer cython==0.29.33
+
       - name: Force stable build-tools
         run: |
           mkdir -p ~/.buildozer/android/platform/android-sdk
           cd ~/.buildozer/android/platform/android-sdk
-          if [ ! -d "build-tools" ]; then
+
+          # Скачиваем cmdline-tools, если ещё нет
+          if [ ! -d "cmdline-tools/latest" ]; then
             curl -sL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline.zip
             unzip -q cmdline.zip
             mkdir -p cmdline-tools/latest
             mv cmdline-tools/bin cmdline-tools/latest/bin 2>/dev/null || true
             mv cmdline-tools/lib cmdline-tools/latest/lib 2>/dev/null || true
           fi
-          SDKMANAGER="$HOME/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin/sdkmanager"
-          if [ -f "$SDKMANAGER" ]; then
-            yes | $SDKMANAGER --sdk_root=$HOME/.buildozer/android/platform/android-sdk "build-tools;37.0.0" || true
-          fi
+
+          # Symlink под старый путь, который ждёт Buildozer
+          mkdir -p tools/bin
+          ln -sf $PWD/cmdline-tools/latest/bin/sdkmanager tools/bin/sdkmanager
+          chmod +x tools/bin/sdkmanager
+
+          # Ставим стабильную версию build-tools (37.0.0)
+          SDKMANAGER="$PWD/tools/bin/sdkmanager"
+          yes | $SDKMANAGER --sdk_root=$PWD "build-tools;37.0.0" || true
+
       - name: Build
         run: buildozer -v android debug
+
       - uses: actions/upload-artifact@v4
         with:
           name: apk
