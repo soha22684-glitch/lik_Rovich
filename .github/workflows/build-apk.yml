@@ -15,7 +15,11 @@ jobs:
           pip install buildozer cython==0.29.33
       - name: Install stable build-tools
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;37.0.0" || true
+          SDKMANAGER=$(find $ANDROID_HOME -name sdkmanager 2>/dev/null | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+          fi
+          yes | $SDKMANAGER "build-tools;37.0.0" || true
       - name: Build
         run: buildozer -v android debug
       - uses: actions/upload-artifact@v4
