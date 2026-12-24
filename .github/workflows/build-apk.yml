@@ -16,23 +16,21 @@ jobs:
           sudo apt install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
           pip install buildozer cython==0.29.33
 
-      - name: Setup Android SDK
+      - name: Preinstall Android SDK tools
         run: |
-          SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
-          mkdir -p "$SDK_DIR"
-          cd "$SDK_DIR"
+          mkdir -p ~/.buildozer/android/platform/android-sdk
+          cd ~/.buildozer/android/platform/android-sdk
           curl -sL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline.zip
           unzip -q cmdline.zip
           mkdir -p cmdline-tools/latest
           mv cmdline-tools/bin cmdline-tools/latest/bin
           mv cmdline-tools/lib cmdline-tools/latest/lib
           mkdir -p tools/bin
-          ln -sf "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" tools/bin/sdkmanager
+          ln -sf $PWD/cmdline-tools/latest/bin/sdkmanager tools/bin/sdkmanager
           chmod +x tools/bin/sdkmanager
-          mkdir -p "$HOME/.android"
-          touch "$HOME/.android/repositories.cfg"
-          yes | tools/bin/sdkmanager --sdk_root="$SDK_DIR" --licenses || true
-          yes | tools/bin/sdkmanager --sdk_root="$SDK_DIR" "platform-tools" || true
+          mkdir -p ~/.android
+          touch ~/.android/repositories.cfg
+          yes | tools/bin/sdkmanager --sdk_root=$PWD --licenses || true
 
       - name: Build
         run: buildozer -v android debug
