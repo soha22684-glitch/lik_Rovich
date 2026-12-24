@@ -13,13 +13,21 @@ jobs:
           sudo apt update
           sudo apt install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
           pip install buildozer cython==0.29.33
-      - name: Install stable build-tools
+      - name: Force stable build-tools
         run: |
-          SDKMANAGER=$(find $ANDROID_HOME -name sdkmanager 2>/dev/null | head -n 1)
-          if [ -z "$SDKMANAGER" ]; then
-            SDKMANAGER=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+          mkdir -p ~/.buildozer/android/platform/android-sdk
+          cd ~/.buildozer/android/platform/android-sdk
+          if [ ! -d "build-tools" ]; then
+            curl -sL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline.zip
+            unzip -q cmdline.zip
+            mkdir -p cmdline-tools/latest
+            mv cmdline-tools/bin cmdline-tools/latest/bin 2>/dev/null || true
+            mv cmdline-tools/lib cmdline-tools/latest/lib 2>/dev/null || true
           fi
-          yes | $SDKMANAGER "build-tools;37.0.0" || true
+          SDKMANAGER="$HOME/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [ -f "$SDKMANAGER" ]; then
+            yes | $SDKMANAGER --sdk_root=$HOME/.buildozer/android/platform/android-sdk "build-tools;37.0.0" || true
+          fi
       - name: Build
         run: buildozer -v android debug
       - uses: actions/upload-artifact@v4
