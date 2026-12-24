@@ -1,3 +1,4 @@
+
 name: Build APK
 on: [push, workflow_dispatch]
 jobs:
@@ -18,29 +19,19 @@ jobs:
 
       - name: Setup Android SDK
         run: |
-          mkdir -p ~/.buildozer/android/platform/android-sdk
-          cd ~/.buildozer/android/platform/android-sdk
-
-          if [ ! -d "cmdline-tools/latest" ]; then
-            curl -sL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline.zip
-            unzip -q cmdline.zip
-            mkdir -p cmdline-tools/latest
-            mv cmdline-tools/bin cm
-dline-tools/latest/bin 2>/dev/null || true
-            mv cmdline-tools/lib cmdline-tools/latest/lib 2>/dev/null || true
-          fi
-
-          # Symlink в старый путь
+          SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK_DIR"
+          cd "$SDK_DIR"
+          curl -sL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline.zip
+          unzip -q cmdline.zip
+          mkdir -p cmdline-tools/latest
+          mv cmdline-tools/bin cmdline-tools/latest/bin
+          mv cmdline-tools/lib cmdline-tools/latest/lib
           mkdir -p tools/bin
-          ln -sf $PWD/cmdline-tools/latest/bin/sdkmanager tools/bin/sdkmanager
+          ln -sf "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" tools/bin/sdkmanager
           chmod +x tools/bin/sdkmanager
-
-          # Принимаем лицензии (обязательно!)
-          SDKMANAGER="$PWD/tools/bin/sdkmanager"
-          yes | $SDKMANAGER --sdk_root=$PWD --licenses || true
-
-          # Ставим всё нужное стабильное
-          yes | $SDKMANAGER --sdk_root=$PWD "platform-tools" "platforms;android-33" "build-tools;37.0.0" || true
+          yes | tools/bin/sdkmanager --sdk_root="$SDK_DIR" --licenses || true
+          yes | tools/bin/sdkmanager --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-33" "build-tools;37.0.0" || true
 
       - name: Build
         run: buildozer -v android debug
